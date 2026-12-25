@@ -221,3 +221,25 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project data and recordings
+data/
+
+# AI model weights
+models/
+*.pt
+*.pth
+*.onnx
+
+# Python environment
+.venv/
+venv/
+__pycache__/
+
+# Environment variables
+.env
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
