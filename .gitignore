@@ -224,6 +224,7 @@ __marimo__/
 
 # Project data and recordings
 data/
+/src/speech_recognition/recordings/
 
 # AI model weights
 models/

@@ -5,10 +5,26 @@ from pathlib import Path
 
 
 LABEL = re.compile(r"\b(step|observation|fix|outcome)\b\s*[:.,–—-]?\s*", re.I)
-COLUMNS = ["step_number", "step", "observation", "fix", "outcome"]
+COLUMNS = [
+    "step_number", "start_seconds", "end_seconds",
+    "step", "observation", "fix", "outcome",
+]
 
 
-def extract_steps(transcript):
+def extract_steps(rows):
+    parts = []
+    spans = []
+    offset = 0
+
+    for row in rows:
+        text = row["text"].strip()
+        if not text:
+            continue
+        parts.append(text)
+        spans.append((offset, offset + len(text), row))
+        offset += len(text) + 1  # Account for the space between segments.
+
+    transcript = " ".join(parts)
     labels = list(LABEL.finditer(transcript))
     steps = []
 
@@ -18,8 +34,13 @@ def extract_steps(transcript):
         label = match.group(1).lower()
 
         if label == "step":
+            start_segment = next(
+                row for start, stop, row in spans if start <= match.start() < stop
+            )
             steps.append({
                 "step_number": len(steps) + 1,
+                "start_seconds": start_segment["start_seconds"],
+                "end_seconds": start_segment["end_seconds"],
                 "step": text,
                 "observation": "",
                 "fix": "",
@@ -28,6 +49,13 @@ def extract_steps(transcript):
         elif steps and text:
             previous = steps[-1][label]
             steps[-1][label] = f"{previous}; {text}" if previous else text
+
+        if steps and (label == "step" or text):
+            last_character = len(transcript[:end].rstrip()) - 1
+            end_segment = next(
+                row for start, stop, row in spans if start <= last_character < stop
+            )
+            steps[-1]["end_seconds"] = end_segment["end_seconds"]
 
     return steps
 
@@ -42,11 +70,12 @@ def main():
 
     with args.transcript.open(encoding="utf-8-sig", newline="") as file:
         reader = csv.DictReader(file)
-        if "text" not in (reader.fieldnames or []):
-            parser.error("The transcript CSV needs a 'text' column.")
-        transcript = " ".join(row["text"] for row in reader)
+        required_columns = {"text", "start_seconds", "end_seconds"}
+        if not required_columns.issubset(reader.fieldnames or []):
+            parser.error("The transcript CSV needs text, start_seconds and end_seconds.")
+        rows = list(reader)
 
-    steps = extract_steps(transcript)
+    steps = extract_steps(rows)
     if not steps:
         parser.error("No 'Step' label was found. Check the transcript for the spoken labels.")
 
