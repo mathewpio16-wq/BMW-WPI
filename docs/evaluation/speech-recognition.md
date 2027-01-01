@@ -13,6 +13,32 @@ processed 28.65 seconds in 6.17 seconds. Keep `base.en` as the faster comparison
 The two available clips contain spoken scripts only. Neither demonstrates a
 physical action, so this evaluation covers speech recognition only.
 
+## Abbreviations
+
+| Term | Meaning |
+|---|---|
+| WPI | Work process instructions |
+| WER | Word error rate |
+| VAD | Voice activity detection |
+| SNR | Signal-to-noise ratio, expressed in decibels (dB) |
+| RMS | Root mean square, used to compare audio levels |
+| CPU, INT8 | Central processing unit and 8-bit integer computation |
+| CSV | Comma-separated values |
+
+| Measurement | Transcript symbols and meanings |
+|---|---|
+| Length | nm nanometre, mm millimetre, cm centimetre, m metre, km kilometre |
+| Force and torque | N newton, Nm newton metre |
+| Mass | mg milligram, g gram, kg kilogram |
+| Volume | mL millilitre, L litre |
+| Electrical quantities | V volt, mA milliampere, A ampere, W watt, kW kilowatt |
+| Pressure | Pa pascal, kPa kilopascal, MPa megapascal, bar, psi pounds per square inch |
+| Speed and frequency | km/h kilometres per hour, mph miles per hour, rpm revolutions per minute, Hz hertz |
+| Temperature | °C degrees Celsius |
+
+Keep symbol case when checking measurements. Torque (Nm), length (nm or mm)
+and force (N) have different meanings.
+
 ## What changed and why
 
 | Stage | Change | Evidence or limitation |
@@ -133,6 +159,50 @@ Silence has no reference words, so WER is undefined. Across the two synthetic
 silence trials, Base produced two false words in total. Both filtered models
 produced zero. The experiment did not include Small without VAD. A real pause
 surrounded by speech and tools remains a separate test.
+
+## T4 follow-up · 1 January 2027
+
+The speaker confirmed “rattle” and the false start “thirteen milli, millimetre”.
+Small with Silero returned “the razzo” for “a rattle” and omitted the partial word.
+All five technical keywords matched. Against the revised 70-token script, the
+original clip scored 15.71% raw WER and 11.43% after British unit spelling.
+Both scores count digits versus spelled-out numbers as differences. The T2/T3
+table above remains the earlier controlled comparison.
+
+New reports retain `raw_transcript` and `wer_pct` alongside the British-formatted
+`transcript` and `british_wer_pct`. Original T4 CSVs are in `archive/t4/`.
+
+## Unit formatting trial · Small with Silero
+
+The segment export abbreviates measurements while word rows retain timing.
+The new `unit_wer_pct` formats both texts before scoring. The raw column stays
+available. This scoring change does not improve the underlying recogniser.
+
+| Unit-normalised WER | Original | 20 dB | 10 dB | 0 dB |
+|---|---:|---:|---:|---:|
+| T2 | 0% | 0% | 8.33% | 38.89% |
+| T3 | 1.32% | 1.32% | 19.74% | 28.95% |
+| T4 | 8.70% | 11.59% | 36.23% | 75.36% |
+
+T4 keyword recall fell from 5/5 on original and 20 dB to 3/5 at 10 dB
+and 0/5 at 0 dB. All three digital silence tests returned zero words.
+T4 retains the spoken false start. Standalone numbers in “fifteen, not fifty”
+still differ from digits under this scoring rule.
+
+## Proposed T5 microphone distance test
+
+At 20 dB SNR T4 retained all five keywords, yet the raw recogniser produced
+“15mm” for “15 Newton metres” and “15, not 15” for “15, not 50”.
+Score exact value, unit and negation separately from overall WER and keyword recall.
+
+The synthetic test scales added noise to each recording, so it cannot isolate
+microphone distance. Replay the same clean T4 speech at a fixed level. Keep the
+background source, volume and room fixed. Move the same microphone between
+15, 50 and 100 cm from the speech source, keeping its angle and gain constant
+where possible. Record three trials per distance, note any automatic gain control
+and capture a noise-only interval. Score the original recordings without added
+noise. Report median WER, range and exact measurement errors by distance.
+Then validate the best placement with a moving speaker and actual workshop noise.
 
 ## Final evaluation plan
 

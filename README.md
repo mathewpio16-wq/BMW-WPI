@@ -5,6 +5,16 @@ for the project history, recording layout, results and final evaluation plan.
 
 ## Speech benchmark
 
+Segment transcripts use workshop abbreviations such as `13 mm`, `15 Nm`,
+`2.5 kg`, `12 V`, `90 °C` and `250 kPa`. Torque uses `Nm` and nanometres use
+`nm`. Word CSVs retain separate timed words for alignment. The formatter
+recognises digits and English whole numbers from zero to ninety-nine directly
+before supported units. It does not convert between different measurement scales.
+
+In new reports, compare `raw_transcript` with `transcript` and `wer_pct` with
+`unit_wer_pct`. The latter applies the same unit formatting to the reference
+and hypothesis. Standalone spoken numbers still count separately from digits.
+
 From the repository root, run
 
 ```powershell

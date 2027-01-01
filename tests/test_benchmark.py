@@ -8,9 +8,31 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src/speech_recognition"))
 from benchmark import measure, tokens, variants, wer
+from spelling import british_units, workshop_units
+from benchmark import unit_tokens
 
 
 class BenchmarkTests(unittest.TestCase):
+    def test_workshop_units(self):
+        self.assertEqual(workshop_units("thirteen millimetres, 10mm, 2.5 kilograms"),
+                         "13 mm, 10 mm, 2.5 kg")
+        self.assertEqual(workshop_units("twenty-five Newton-metres, 50 nanometers"),
+                         "25 Nm, 50 nm")
+        self.assertEqual(workshop_units("The meter reads twelve volts."), "The meter reads 12 V.")
+        self.assertEqual(workshop_units("15 Nm, not 50 Nm"), "15 Nm, not 50 Nm")
+        self.assertNotEqual(unit_tokens("15 Nm"), unit_tokens("15 nm"))
+        self.assertEqual(unit_tokens("three millimeters"), unit_tokens("3mm"))
+
+    def test_measurements(self):
+        self.assertEqual(british_units("13 millimeter, 3 millimeters, Newton\nmeters."),
+                         "13 millimetre, 3 millimetres, Newton\nmetres.")
+        self.assertEqual(british_units("meter and multimeter"), "meter and multimeter")
+        model = Mock()
+        model.transcribe.return_value = ([SimpleNamespace(text="3 millimeters", words=[])], None)
+        row = measure(model, np.zeros(16000), {"text": "3 millimetres"})
+        self.assertEqual(row["wer_pct"], 50)
+        self.assertEqual(row["british_wer_pct"], 0)
+
     def test_silero_silence(self):
         model = Mock()
         model.transcribe.return_value = ([], SimpleNamespace(duration_after_vad=0.0))

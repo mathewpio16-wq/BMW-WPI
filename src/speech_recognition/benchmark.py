@@ -11,10 +11,18 @@ from faster_whisper import WhisperModel
 from faster_whisper.audio import decode_audio
 
 from extract_steps import extract_steps
+from spelling import british_units, workshop_units
 
 
 def tokens(text):
     return re.findall(r"[a-z0-9]+(?:'[a-z0-9]+)*", text.lower().replace("’", "'"))
+
+
+def unit_tokens(text):
+    formatted = workshop_units(text).replace("’", "'")
+    # Keep torque distinct from nanometres and retain decimal points.
+    return [w if w in {"Nm", "nm"} else w.lower() for w in
+            re.findall(r"\d+\.\d+|[a-z0-9]+(?:'[a-z0-9]+)*", formatted, re.I)]
 
 
 def wer(reference, actual):
@@ -49,7 +57,8 @@ def measure(model, audio, ref, vad=False):
     segments = list(segments)
     elapsed = perf_counter() - start
     text = " ".join(s.text.strip() for s in segments)
-    words = tokens(text)
+    formatted = workshop_units(text)
+    words = tokens(formatted)
     rows = [dict(text=w.word, start_seconds=w.start, end_seconds=w.end)
             for s in segments for w in s.words or []]
     steps = extract_steps(rows)
@@ -60,18 +69,20 @@ def measure(model, audio, ref, vad=False):
         errors = round(sum(abs(a - b) for a, b in zip(expected, starts)) / len(starts), 3)
     keywords = ref.get("keywords", [])
     normalized = " " + " ".join(words) + " "
-    hits = sum((" " + " ".join(tokens(k)) + " ") in normalized for k in keywords)
+    hits = sum((" " + " ".join(tokens(workshop_units(k))) + " ") in normalized for k in keywords)
     duration = len(audio) / 16000
     return dict(vad="silero_v6" if vad else "off",
                 retained_s=round(info.duration_after_vad, 3) if vad else round(duration, 3),
                 duration_s=round(duration, 3), processing_s=round(elapsed, 3),
                 real_time_factor=round(elapsed / duration, 3), word_count=len(words),
-                wer_pct=wer(tokens(ref.get("text", "")), words),
+                wer_pct=wer(tokens(ref.get("text", "")), tokens(text)),
+                british_wer_pct=wer(tokens(british_units(ref.get("text", ""))), tokens(british_units(text))),
+                unit_wer_pct=wer(unit_tokens(ref.get("text", "")), unit_tokens(text)),
                 keyword_recall_pct=round(100 * hits / len(keywords), 2) if keywords else None,
                 false_words=len(words) if ref.get("no_speech") else None,
                 label_count=len(steps), label_starts_s=json.dumps(starts),
                 count_matches=len(starts) == len(expected) if expected is not None else None,
-                start_mae_s=errors, transcript=text)
+                start_mae_s=errors, transcript=formatted, raw_transcript=text)
 
 
 def main():
@@ -100,7 +111,7 @@ def main():
             for condition, samples in variants(audio, args.stress):
                 reference = {"no_speech": True, "step_starts": []} if condition == "silence" else ref
                 row = measure(model, samples, reference, vad=args.vad)
-                actual = tokens(row["transcript"])
+                actual = tokens(row["raw_transcript"])
                 if condition == "original":
                     baseline = actual
                 drift = wer(baseline, actual) if condition.startswith("white_noise") else None
