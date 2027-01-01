@@ -189,7 +189,7 @@ and 0/5 at 0 dB. All three digital silence tests returned zero words.
 T4 retains the spoken false start. Standalone numbers in “fifteen, not fifty”
 still differ from digits under this scoring rule.
 
-## Proposed T5 microphone distance test
+## T5 microphone distance test
 
 At 20 dB SNR T4 retained all five keywords, yet the raw recogniser produced
 “15mm” for “15 Newton metres” and “15, not 15” for “15, not 50”.
@@ -203,6 +203,74 @@ where possible. Record three trials per distance, note any automatic gain contro
 and capture a noise-only interval. Score the original recordings without added
 noise. Report median WER, range and exact measurement errors by distance.
 Then validate the best placement with a moving speaker and actual workshop noise.
+
+### First pass · one recording per distance
+
+Small.en with Silero processed the original recordings without synthetic noise.
+Scores use the planned T5 script without the T4 false start. Any deviations in
+delivery count towards WER until each take has a verified verbatim reference.
+
+| Distance | Raw WER | Unit-normalised WER | Exact keyword matches | Torque and correction |
+|---|---:|---:|---:|---|
+| 15 cm | 18.84% | 8.82% | 3/5 | 15 Nm, 15 not 50 |
+| 50 cm | 18.84% | 8.82% | 4/5 | 15 Nm, 15 not 50 |
+| 100 cm | 20.29% | 14.71% | 4/5 | 15 mm, 15 mm not 15 mm |
+
+All three transcripts preserved 3 mm and 13 mm. All missed “wheel speed sensor”.
+The extra keyword miss at 15 cm was “mounting brackets” in the plural. At 100 cm
+the raw model already returned the wrong torque unit. Unit formatting did not
+introduce this mismatch. Keep 50 cm as a candidate for repeat testing. The three
+clips alone cannot isolate distance from delivery, background or device processing.
+
+Reproduce from the repository root with
+`.\.venv\Scripts\python.exe src/speech_recognition/benchmark.py src/speech_recognition/recordings/t5 --model small.en --vad`.
+
+## T6 model and vocabulary comparison
+
+The same three T5 takes were scored against the planned script with CPU
+INT8 and Silero. Each configuration had one run per clip. Timing excludes
+model loading and decoding. Critical matches require both the 15 Nm reading
+and the “15, not 50” correction.
+
+| Model | Hints | Mean unit WER | Keywords | Critical matches | Mean seconds |
+|---|---|---:|---:|---:|---:|
+| small.en | off | 10.78% | 11/15 | 2/3 | 8.86 |
+| small.en | on | 9.31% | 12/15 | 1/3 | 7.55 |
+| medium.en | off | 7.84% | 14/15 | 3/3 | 19.36 |
+| medium.en | on | 7.35% | 15/15 | 2/3 | 20.00 |
+
+Both prompted models repeated 15 in place of 50 at 50 cm. Use medium.en
+with Silero and hints off for the first joint trial. Test on fresh material
+because these clips informed the dictionary.
+
+## T7 paired noise suppression trial
+
+One 30.76 s T5 take at 50 cm, medium.en CPU INT8, Silero on, dictionary off.
+See README for reproduction. Each pair uses the same input before optional
+spectral gating. Scores use the planned script. SNR uses whole-clip RMS.
+WER is unit-normalised. Each keyword count is out of five. The expected
+display reading is 15 Nm. Columns show unfiltered then filtered results.
+
+| Added white noise SNR | WER off | WER on | Keywords off / on | Display reading off / on |
+|---|---:|---:|---|---|
+| Original | 7.35% | 10.29% | 5 / 4 | 15 Nm / 15 Nm |
+| 30 dB | 5.88% | 10.29% | 5 / 4 | 15 Nm / 15 Nm |
+| 20 dB | 11.76% | 11.76% | 4 / 4 | 15 mm / 15 mm |
+| 15 dB | 10.29% | 11.76% | 5 / 4 | 15 mm / 15 mm |
+| 10 dB | 11.76% | 13.24% | 5 / 5 | 50 mm / 50 mm |
+| 5 dB | 11.76% | 22.06% | 5 / 4 | 15 mm / 50 mm |
+| 0 dB | 48.53% | 47.06% | 2 / 3 | 15 mm / display phrase lost |
+| -5 dB | 75.00% | 66.18% | 0 / 0 | display phrase lost in both |
+
+Both silence controls produced zero words. Filtering cost 0.12–0.14 s per
+speech variant. At 5 dB it recovered “15, not 50” while worsening the earlier
+display value. At 10 dB both runs matched every keyword despite a wrong
+number and unit. Check measurements separately before drafting teaching steps.
+
+Keep suppression optional. It improved WER only at 0 and -5 dB, where
+neither transcript preserved the torque. These are paired variants of one
+recording. Test with real machinery noise and fresh speakers before selecting
+a filter. Sample positions are preserved, but recognised word times can vary.
 
 ## Final evaluation plan
 
@@ -218,6 +286,6 @@ The following checks distinguish speech quality from instruction quality.
 | Can the system infer unspoken steps? | Record real actions with natural speech and silent intervals. Annotate actions separately from narration. Measure missed, extra and correctly ordered steps against reviewer annotations. | Awaiting paired evidence |
 | Is the draft WPI useful? | Have reviewers trace each instruction to its source, identify unsupported actions and record correction time against manual drafting. | Awaiting integrated prototype |
 
-**Current conclusion** — Small with Silero is a suitable candidate for the next
-speech trial. The tests support moving to paired recordings. They cannot establish
+**Current conclusion** — Trial medium.en with Silero, hints and denoising off.
+The tests support moving to paired recordings. They cannot establish
 whether a technician performed an action or whether generated instructions are correct.

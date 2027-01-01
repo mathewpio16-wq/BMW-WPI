@@ -57,6 +57,11 @@ _MEASUREMENT = re.compile(
 )
 
 
+def measurements(formatted):
+    """Return explicit number-unit pairs from workshop_units output."""
+    return [match.group() for match in _MEASUREMENT.finditer(formatted) if match["number"]]
+
+
 def workshop_units(text):
     """Format measurements without changing values or abbreviating equipment names."""
     def replace(match):

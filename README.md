@@ -3,6 +3,91 @@
 See the [speech recognition report and walkthrough](docs/evaluation/speech-recognition.md)
 for the project history, recording layout, results and final evaluation plan.
 
+## Speech timeline for video integration
+
+From the repository root, run this command with a local recording.
+
+```powershell
+.\.venv\Scripts\python.exe src/speech_recognition/transcribe.py path/to/clip.mp4 --model medium.en --vad
+```
+
+Alongside both CSVs, `outputs/medium.en_silero/clip_timeline.json` contains
+`schema_version` (1), the recording filename, model, processing switches
+and a list of `segments`. Use the same source clip for vision. Times are
+`start_seconds` and `end_seconds` relative to the original audio start.
+Check for audio/video start offsets and drift before aligning events.
+
+Each segment contains `raw_transcript`, formatted `transcript`,
+`measurements` (recognised number-unit strings), `words`, `confidence`,
+`review_required` and `review_flags`. Each word has text, times and the
+model probability as confidence. Segment confidence is their arithmetic
+mean or null without words. Silence can produce an empty segment list.
+
+Review flags cover measurements, possible corrections or negations,
+missing words and any word below 0.5 confidence (a provisional threshold).
+Dictionary mode adds known mishearings. Check adjacent segments when
+corrections span pauses. Flags cannot verify a value, infer a task or
+guarantee correctness. Review critical instructions against the recording.
+
+## T7 noise suppression
+
+Use `--denoise` on transcribe.py or benchmark.py to enable an offline spectral
+gate before Silero and Whisper. Default processing stays unchanged. At 16 kHz
+the gate estimates noise power from the quietest fifth of complete 32 ms frames,
+attenuates noisy frequency bins and reconstructs the original sample count.
+This assumes fairly steady noise. Quiet speech can be attenuated too. It cannot
+separate speakers. The original audio files are never edited.
+
+Run the paired test from PowerShell in the project root.
+
+```powershell
+$root = 'src/speech_recognition'
+$clip = "$root/recordings/t5/workshop_t5_50cm.mp4"
+$options = @($clip, '--vad', '--model', 'medium.en', '--report-dir', "$root/recordings/t7", '--snr', 30, 20, 15, 10, 5, 0, -5)
+.\.venv\Scripts\python.exe "$root/benchmark.py" @options
+.\.venv\Scripts\python.exe "$root/benchmark.py" @options --denoise
+```
+
+Each run includes the original, seeded white noise mixes and silence.
+Compare matching conditions across the two CSVs. Only the filtered report
+has `_denoised` in its name. Processing time includes `filter_s` and excludes
+decoding and model loading. A new sweep with the same settings overwrites
+those reports, so use another report directory when changing levels.
+
+For a recorded background, append `--background path/to/noise.wav` to both
+commands. Use a noise-only recording at least as long as the longest clip.
+The benchmark takes the first clip-length portion and scales it using whole-clip
+RMS. SNR is relative to the original recording, including existing noise and
+pauses. These levels do not represent measured warehouse sound pressure.
+
+## Automotive dictionary and T6 comparison
+
+Add `--dictionary` to transcription or benchmarking for Faster Whisper hotwords.
+Edit `config/automotive_terms.json` to adjust the vocabulary. Only the terms
+are supplied to Whisper. The review map flags possible mishearings after
+decoding without substituting text. Check flagged phrases against audio.
+Repeated values such as “15, not 15” also trigger review. Flags cannot catch
+every wrong unit or number. Check critical measurements even when flags are blank.
+
+Run from the repository root in PowerShell. The loop writes four reports to
+a separate T6 folder. Repeating the loop replaces those reports.
+
+```powershell
+$folder = 'src/speech_recognition/recordings/t5'
+.\.venv\Scripts\python.exe src/speech_recognition/transcribe.py "$folder/workshop_t5_50cm.mp4" --model small.en --vad --dictionary
+foreach ($model in 'small.en','medium.en') {
+    .\.venv\Scripts\python.exe src/speech_recognition/benchmark.py $folder --model $model --vad --report-dir "$folder/benchmarks/t6"
+    .\.venv\Scripts\python.exe src/speech_recognition/benchmark.py $folder --model $model --vad --report-dir "$folder/benchmarks/t6" --dictionary
+}
+```
+
+Dictionary outputs use a `_dictionary` suffix. The segment CSV adds
+`raw_text` and `review_flags` while the timed word CSV keeps its three columns.
+Transcription checks each segment independently, so phrases across boundaries
+can be missed. Benchmark reports check the full text and list missed keywords.
+Raw text is the model output for that configuration. Compare both runs to
+identify errors introduced by prompting.
+
 ## Speech benchmark
 
 Segment transcripts use workshop abbreviations such as `13 mm`, `15 Nm`,

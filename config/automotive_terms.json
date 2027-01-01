@@ -1,0 +1,15 @@
+{
+  "terms": {
+    "components": ["brake caliper", "wheel speed sensor", "mounting bracket", "suspension arm", "brake disc", "wiring harness", "retaining clip"],
+    "tools": ["torque wrench", "ratchet", "socket", "spanner", "multimeter"],
+    "actions": ["tighten", "loosen", "disconnect", "inspect", "reconnect"],
+    "measurements": ["millimetres", "newton metres", "volts"],
+    "faults": ["rattle", "corrosion", "misalignment", "leakage"]
+  },
+  "review": {
+    "wheel speed centre": "wheel speed sensor",
+    "wheel speed center": "wheel speed sensor",
+    "low speed sensor": "wheel speed sensor",
+    "RATO": "rattle"
+  }
+}
