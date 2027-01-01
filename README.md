@@ -29,6 +29,21 @@ Dictionary mode adds known mishearings. Check adjacent segments when
 corrections span pauses. Flags cannot verify a value, infer a task or
 guarantee correctness. Review critical instructions against the recording.
 
+## Diagnostic decision prototype
+
+Run on a speech timeline to create a sibling clip_diagnostics.json file.
+
+    .\.venv\Scripts\python.exe src/speech_recognition/diagnostic_decisions.py path/to/clip_timeline.json
+
+English phrase rules label candidate problems, inspections, observations,
+plans, explicit reasons, reported actions, outcomes, uncertainty and negations.
+Each candidate retains the spoken clause, zero-based source segment index and
+segment times. Multiple clauses can share those times. All require review.
+The rules assign at most one label per clause, may miss paraphrases or
+misread negation, and cannot confirm a physical action took place.
+The prototype extracted four candidates from the scripted T5 50 cm timeline.
+Validation against natural speech and video is pending.
+
 ## T7 noise suppression
 
 Use `--denoise` on transcribe.py or benchmark.py to enable an offline spectral
